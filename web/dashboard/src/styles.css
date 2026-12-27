@@ -915,7 +915,8 @@ a:focus-visible {
   pointer-events: none;
 }
 
-.filterbar select {
+.filterbar select,
+.profile-field select {
   min-width: 180px;
   max-width: 320px;
   padding: 8px 34px 8px 12px;
@@ -932,11 +933,13 @@ a:focus-visible {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.filterbar select:hover {
+.filterbar select:hover,
+.profile-field select:hover {
   border-color: var(--primary-60);
 }
 
-.filterbar select:focus {
+.filterbar select:focus,
+.profile-field select:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(61, 123, 224, 0.14);
