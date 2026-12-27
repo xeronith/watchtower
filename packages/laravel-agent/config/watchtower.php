@@ -31,6 +31,7 @@ return [
     // A packet is one UDP datagram. Lists are trimmed adaptively to fit.
     'max_payload_bytes' => (int) env('WATCHTOWER_MAX_PAYLOAD_BYTES', 1400),
     'max_digests' => (int) env('WATCHTOWER_MAX_DIGESTS', 12),
+    // 0 keeps no slow-query samples, but slow queries still force sampling.
     'max_slow_samples' => (int) env('WATCHTOWER_MAX_SLOW_SAMPLES', 5),
 
     // Automatic QueryExecuted listener for PDO queries.

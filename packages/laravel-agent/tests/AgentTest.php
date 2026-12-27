@@ -198,6 +198,30 @@ final class AgentTest extends TestCase
         self::assertSame([], $this->sent);
     }
 
+    public function testSlowQueryForcesSamplingEvenWhenSlowSamplesAreDisabled(): void
+    {
+        // With max_slow_samples=0 no slow-query sample is attached, but the
+        // request must still be emitted with weight 1.
+        $agent = $this->agent(['sample_rate' => 0.0, 'max_slow_samples' => 0], null, new Sampler(0.0));
+
+        $agent->beginRequest('GET', 'api/report');
+        $agent->recordQuery('select * from runs where id = 9', 100.0);
+        $this->now += 0.001;
+        $agent->finishRequest(200, 1000);
+        $packet = $this->onlySent();
+        self::assertArrayNotHasKey('slow_request', $packet);
+        self::assertArrayNotHasKey('slow_queries', $packet);
+        $this->assertNum(1.0, $packet['weight'], 0.000001);
+
+        // The slow-query flag is reset with the rest of the request state.
+        $this->sent = [];
+        $agent->beginRequest('GET', 'api/ok');
+        $agent->recordQuery('select 1', 1.0);
+        $this->now += 0.001;
+        $agent->finishRequest(200, 1000);
+        self::assertSame([], $this->sent);
+    }
+
     public function testWeightedSamplingForOrdinaryRequests(): void
     {
         $draw = 0.10;

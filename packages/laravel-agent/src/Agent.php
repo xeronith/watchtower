@@ -45,6 +45,7 @@ final class Agent
     private int $queryCount = 0;
     private float $queryTotalMs = 0.0;
     private float $queryMaxMs = 0.0;
+    private bool $hasSlowQuery = false;
 
     /** @var array<string, array{sql: string, count: int, total_ms: float, max_ms: float}> */
     private array $digests = [];
@@ -184,20 +185,26 @@ final class Agent
             $this->digests[$digest] = ['sql' => $digest, 'count' => 1, 'total_ms' => $durationMs, 'max_ms' => $durationMs];
         }
 
-        if ($durationMs >= $this->slowQueryMs && $this->maxSlowSamples > 0) {
-            $sample = ['sql' => $digest, 'ms' => $durationMs];
-            if (count($this->slowQueries) < $this->maxSlowSamples) {
-                $this->slowQueries[] = $sample;
-            } else {
-                // Keep the slowest samples seen so far.
-                $min = 0;
-                foreach ($this->slowQueries as $index => $row) {
-                    if ($row['ms'] < $this->slowQueries[$min]['ms']) {
-                        $min = $index;
+        if ($durationMs >= $this->slowQueryMs) {
+            // Tracked independently of the sample budget: a slow query always
+            // forces sampling, even when no slow-query samples are kept.
+            $this->hasSlowQuery = true;
+
+            if ($this->maxSlowSamples > 0) {
+                $sample = ['sql' => $digest, 'ms' => $durationMs];
+                if (count($this->slowQueries) < $this->maxSlowSamples) {
+                    $this->slowQueries[] = $sample;
+                } else {
+                    // Keep the slowest samples seen so far.
+                    $min = 0;
+                    foreach ($this->slowQueries as $index => $row) {
+                        if ($row['ms'] < $this->slowQueries[$min]['ms']) {
+                            $min = $index;
+                        }
                     }
-                }
-                if ($durationMs > $this->slowQueries[$min]['ms']) {
-                    $this->slowQueries[$min] = $sample;
+                    if ($durationMs > $this->slowQueries[$min]['ms']) {
+                        $this->slowQueries[$min] = $sample;
+                    }
                 }
             }
         }
@@ -231,7 +238,7 @@ final class Agent
 
             $isError = $this->failed || $status >= 500;
             $slowRequest = $durationMs >= $this->slowRequestMs;
-            $hasSlowQuery = $this->slowQueries !== [];
+            $hasSlowQuery = $this->hasSlowQuery;
 
             // Errors, slow requests, slow queries and all 4xx are always sent
             // with weight 1; everything else is sampled with weight 1/rate.
@@ -283,6 +290,7 @@ final class Agent
         $this->queryCount = 0;
         $this->queryTotalMs = 0.0;
         $this->queryMaxMs = 0.0;
+        $this->hasSlowQuery = false;
         $this->digests = [];
         $this->slowQueries = [];
     }
