@@ -2330,13 +2330,18 @@ td.num {
 
 .profile-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
 .profile-block {
   min-width: 0;
+}
+
+.profile-block + .profile-block {
+  padding-top: 18px;
+  border-top: 1px solid var(--border-soft);
 }
 
 .profile-section-head {
