@@ -1,8 +1,14 @@
+import { Database } from 'lucide-react';
 import { fmtCount, fmtMs, fmtPct } from '../format.js';
+import EmptyState from './EmptyState.jsx';
 
 export default function SqlTable({ rows }) {
   if (!rows || rows.length === 0) {
-    return <p className="empty">No SQL digests in this range yet. Digests appear once requests with recorded queries are flushed.</p>;
+    return (
+      <EmptyState icon={Database}>
+        No SQL digests in this range yet. Digests appear once requests with recorded queries are flushed.
+      </EmptyState>
+    );
   }
 
   return (

@@ -1,27 +1,48 @@
 import { useEffect, useRef } from 'react';
 import Chart from 'chart.js/auto';
 
-export default function ChartCanvas({ type = 'line', data, options, height = 240, ariaLabel = 'Chart' }) {
+export default function ChartCanvas({ type = 'line', data, options, plugins = [], height = 240, ariaLabel = 'Chart' }) {
   const canvasRef = useRef(null);
+  const chartRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !data) return undefined;
+    if (!canvas || !data) return;
 
-    // A fresh Chart per data/options identity; animation is disabled so the
-    // five-second poll redraws without a distracting sweep.
-    const chart = new Chart(canvas, {
+    const reducedMotion =
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const mergedOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: reducedMotion ? false : { duration: 650, easing: 'easeOutQuart' },
+      ...options,
+    };
+
+    // Update in place on the five-second poll so the initial sweep animates
+    // once and subsequent refreshes are calm.
+    if (chartRef.current && chartRef.current.config.type === type) {
+      chartRef.current.data = data;
+      chartRef.current.options = mergedOptions;
+      chartRef.current.update('none');
+      return;
+    }
+
+    chartRef.current?.destroy();
+    chartRef.current = new Chart(canvas, {
       type,
       data,
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        ...options,
-      },
+      options: mergedOptions,
+      plugins,
     });
-    return () => chart.destroy();
-  }, [type, data, options]);
+  }, [type, data, options, plugins]);
+
+  useEffect(
+    () => () => {
+      chartRef.current?.destroy();
+      chartRef.current = null;
+    },
+    [],
+  );
 
   return (
     <div className="chart-box" style={{ height }}>

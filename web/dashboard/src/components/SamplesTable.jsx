@@ -1,4 +1,6 @@
+import { CircleAlert, Clock, FileWarning, TriangleAlert } from 'lucide-react';
 import { fmtBytes, fmtDateTime, fmtMs, kindLabel, slowestQuery, statusClass } from '../format.js';
+import EmptyState from './EmptyState.jsx';
 
 const KIND_CLASS = {
   error: 'badge-error',
@@ -6,9 +8,19 @@ const KIND_CLASS = {
   slow_error: 'badge-slow-error',
 };
 
+const KIND_ICON = {
+  error: CircleAlert,
+  slow: Clock,
+  slow_error: TriangleAlert,
+};
+
 export default function SamplesTable({ rows }) {
   if (!rows || rows.length === 0) {
-    return <p className="empty">No error or slow samples in this range. Errors and slow requests are always sampled at 100%.</p>;
+    return (
+      <EmptyState icon={FileWarning}>
+        No error or slow samples in this range. Errors and slow requests are always sampled at 100%.
+      </EmptyState>
+    );
   }
 
   return (
@@ -30,11 +42,15 @@ export default function SamplesTable({ rows }) {
           {rows.map((row, index) => {
             const slow = slowestQuery(row);
             const truncated = Boolean(row.details?.truncated);
+            const KindIcon = KIND_ICON[row.kind] || Clock;
             return (
               <tr key={`${row.ts}-${index}`}>
                 <td className="nowrap" title={row.ts}>{fmtDateTime(row.ts)}</td>
                 <td>
-                  <span className={`badge ${KIND_CLASS[row.kind] || 'badge-slow'}`}>{kindLabel(row.kind)}</span>
+                  <span className={`badge ${KIND_CLASS[row.kind] || 'badge-slow'}`}>
+                    <KindIcon size={12} strokeWidth={2} aria-hidden="true" />
+                    {kindLabel(row.kind)}
+                  </span>
                 </td>
                 <td className="route-cell">
                   <span className="method">{row.method}</span> <code>{row.route}</code>

@@ -1,7 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  Boxes,
+  CalendarClock,
+  ChartColumn,
+  ChevronDown,
+  Clock,
+  Code2,
+  FileWarning,
+  Layers,
+  LogOut,
+  Radar,
+  RefreshCw,
+  Route,
+  Server,
+  Timer,
+  X,
+} from 'lucide-react';
 import { ApiError, RANGES, WINDOW_LABELS, clearToken, fetchOverview, loadToken, saveToken } from './api.js';
 import { buildLatencyChart, buildStatusChart, buildTrafficChart } from './charts.js';
+import CardHead from './components/CardHead.jsx';
 import ChartCanvas from './components/ChartCanvas.jsx';
+import EmptyState from './components/EmptyState.jsx';
+import LoadingSkeleton from './components/LoadingSkeleton.jsx';
 import Login from './components/Login.jsx';
 import PodsPanel from './components/PodsPanel.jsx';
 import SamplesTable from './components/SamplesTable.jsx';
@@ -121,29 +142,51 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="hero">
+        <div className="hero-art" aria-hidden="true">
+          <div className="hero-sweep" />
+          <svg viewBox="0 0 400 400" focusable="false">
+            <circle cx="200" cy="200" r="186" className="hero-ring" />
+            <circle cx="200" cy="200" r="144" className="hero-ring" />
+            <circle cx="200" cy="200" r="102" className="hero-ring" />
+            <circle cx="200" cy="200" r="60" className="hero-ring" />
+            <path className="hero-pulse" pathLength="1" d="M8 200 H112 L138 148 L168 254 L196 170 L220 200 H392" />
+          </svg>
+        </div>
         <div className="hero-inner">
           <div className="topbar">
             <div className="brand">
               <div className="brand-mark" aria-hidden="true">
-                <span />
+                <Radar size={19} strokeWidth={1.9} />
               </div>
               <span className="brand-name">Watchtower</span>
             </div>
             <div className="topbar-right">
               <span className="live-pill" aria-live="polite">
                 <span className={`live-dot ${loading ? 'pulsing' : ''}`} aria-hidden="true" />
-                {updatedAt ? `Updated ${fmtTime(updatedAt.toISOString())} · every 5 s` : 'Loading first snapshot…'}
+                {updatedAt ? (
+                  <>
+                    Updated {fmtTime(updatedAt.toISOString())}
+                    <span className="live-extra"> · every 5 s</span>
+                  </>
+                ) : (
+                  'Loading first snapshot…'
+                )}
               </span>
               <button type="button" className="ghost-button" onClick={() => setTick((value) => value + 1)} disabled={loading}>
+                <RefreshCw size={15} strokeWidth={2} className={loading ? 'spin-icon' : ''} aria-hidden="true" />
                 Refresh
               </button>
               <button type="button" className="ghost-button" onClick={handleLogout}>
+                <LogOut size={15} strokeWidth={2} aria-hidden="true" />
                 Sign out
               </button>
             </div>
           </div>
           <div className="hero-copy">
-            <span className="chip">Laravel + PHP-FPM observability</span>
+            <span className="chip">
+              <Layers size={13} strokeWidth={2} aria-hidden="true" />
+              Laravel + PHP-FPM observability
+            </span>
             <h1>Request, SQL and pod telemetry</h1>
             <p>A calm, live read on traffic, database time and pod health from your instrumented PHP services.</p>
           </div>
@@ -153,7 +196,10 @@ export default function App() {
       <div className="page">
         <nav className="filterbar" aria-label="Dashboard filters">
           <div className="filter-group">
-            <span className="filter-label" id="range-label">Time range</span>
+            <span className="filter-label" id="range-label">
+              <Clock size={13} strokeWidth={1.9} aria-hidden="true" />
+              Time range
+            </span>
             <div className="segmented" role="group" aria-labelledby="range-label">
               {Object.entries(RANGES).map(([key, spec]) => (
                 <button
@@ -170,38 +216,56 @@ export default function App() {
           </div>
 
           <div className="filter-group">
-            <label htmlFor="window-select">Bucket size</label>
-            <select id="window-select" value={windowKey} onChange={(event) => setWindowKey(event.target.value)}>
-              {windowOptions.map((key) => (
-                <option key={key} value={key}>
-                  {WINDOW_LABELS[key]}
-                </option>
-              ))}
-            </select>
+            <label htmlFor="window-select">
+              <CalendarClock size={13} strokeWidth={1.9} aria-hidden="true" />
+              Bucket size
+            </label>
+            <span className="select-wrap">
+              <select id="window-select" value={windowKey} onChange={(event) => setWindowKey(event.target.value)}>
+                {windowOptions.map((key) => (
+                  <option key={key} value={key}>
+                    {WINDOW_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+            </span>
           </div>
 
           <div className="filter-group">
-            <label htmlFor="route-select">Route</label>
-            <select id="route-select" value={route} onChange={(event) => setRoute(event.target.value)}>
-              <option value="">All routes</option>
-              {routeOptions.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+            <label htmlFor="route-select">
+              <Route size={13} strokeWidth={1.9} aria-hidden="true" />
+              Route
+            </label>
+            <span className="select-wrap">
+              <select id="route-select" value={route} onChange={(event) => setRoute(event.target.value)}>
+                <option value="">All routes</option>
+                {routeOptions.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+            </span>
           </div>
 
           <div className="filter-group">
-            <label htmlFor="pod-select">Pod</label>
-            <select id="pod-select" value={pod} onChange={(event) => setPod(event.target.value)}>
-              <option value="">All pods</option>
-              {podOptions.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+            <label htmlFor="pod-select">
+              <Boxes size={13} strokeWidth={1.9} aria-hidden="true" />
+              Pod
+            </label>
+            <span className="select-wrap">
+              <select id="pod-select" value={pod} onChange={(event) => setPod(event.target.value)}>
+                <option value="">All pods</option>
+                {podOptions.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+            </span>
           </div>
 
           {hasFilters ? (
@@ -213,6 +277,7 @@ export default function App() {
                 setPod('');
               }}
             >
+              <X size={14} strokeWidth={2} aria-hidden="true" />
               Clear filters
             </button>
           ) : null}
@@ -230,92 +295,76 @@ export default function App() {
             </div>
           ) : null}
 
-        {!overview ? (
-          <div className="loading-panel" aria-live="polite">
-            <div className="spinner" aria-hidden="true" />
-            <p>Waiting for the first snapshot from the collector…</p>
-          </div>
-        ) : (
-          <>
-            <SummaryCards overview={overview} />
+          {!overview ? (
+            <LoadingSkeleton />
+          ) : (
+            <>
+              <SummaryCards overview={overview} />
 
-            <div className="chart-grid two">
+              <div className="chart-grid two">
+                <section className="card chart-card">
+                  <CardHead icon={Activity} tone="blue" title="Traffic" kicker="estimated req/s from weighted sampling" />
+                  {overview.series.length === 0 ? (
+                    <EmptyState icon={Activity}>No requests in this range yet.</EmptyState>
+                  ) : (
+                    <ChartCanvas {...trafficChart} height={250} />
+                  )}
+                  <p className="card-foot">
+                    Samples carry weight 1/sample_rate; errors and slow requests carry weight 1. The newest bucket is divided by its elapsed seconds.
+                  </p>
+                </section>
+
+                <section className="card chart-card">
+                  <CardHead icon={ChartColumn} tone="teal" title="Status codes" kicker="stacked req/s by class" />
+                  {overview.status_series.length === 0 ? (
+                    <EmptyState icon={ChartColumn}>No requests in this range yet.</EmptyState>
+                  ) : (
+                    <ChartCanvas {...statusChart} height={250} />
+                  )}
+                  <p className="card-foot">Derived from status rollups, scaled to the same weighted request rate as the traffic chart.</p>
+                </section>
+              </div>
+
               <section className="card chart-card">
-                <div className="card-head">
-                  <h2>Traffic</h2>
-                  <span className="kicker">estimated req/s from weighted sampling</span>
-                </div>
+                <CardHead
+                  icon={Timer}
+                  tone="amber"
+                  title="Latency & database share"
+                  kicker="p50 / p95 / p99 histogram upper bounds · DB share on right axis"
+                />
                 {overview.series.length === 0 ? (
-                  <p className="empty">No requests in this range yet.</p>
+                  <EmptyState icon={Timer}>No latency data in this range yet.</EmptyState>
                 ) : (
-                  <ChartCanvas {...trafficChart} height={250} />
+                  <ChartCanvas {...latencyChart} height={280} />
                 )}
                 <p className="card-foot">
-                  Samples carry weight 1/sample_rate; errors and slow requests carry weight 1. The newest bucket is divided by its elapsed seconds.
+                  Latencies are the upper bounds of fixed histogram buckets (not interpolated exact percentiles). DB share is weighted query time divided by weighted request time.
                 </p>
               </section>
 
-              <section className="card chart-card">
-                <div className="card-head">
-                  <h2>Status codes</h2>
-                  <span className="kicker">stacked req/s by class</span>
-                </div>
-                {overview.status_series.length === 0 ? (
-                  <p className="empty">No requests in this range yet.</p>
-                ) : (
-                  <ChartCanvas {...statusChart} height={250} />
-                )}
-                <p className="card-foot">Derived from status rollups, scaled to the same weighted request rate as the traffic chart.</p>
+              <section className="card">
+                <CardHead icon={Code2} tone="blue" title="Top SQL digests" kicker="normalized statements · literals replaced with ?" />
+                <SqlTable rows={overview.sql} />
               </section>
-            </div>
 
-            <section className="card chart-card">
-              <div className="card-head">
-                <h2>Latency &amp; database share</h2>
-                <span className="kicker">p50 / p95 / p99 histogram upper bounds · DB share on right axis</span>
-              </div>
-              {overview.series.length === 0 ? (
-                <p className="empty">No latency data in this range yet.</p>
-              ) : (
-                <ChartCanvas {...latencyChart} height={280} />
-              )}
-              <p className="card-foot">
-                Latencies are the upper bounds of fixed histogram buckets (not interpolated exact percentiles). DB share is weighted query time divided by weighted request time.
-              </p>
-            </section>
+              <section className="card">
+                <CardHead icon={Server} tone="teal" title="Pods" kicker="cgroup CPU / memory · optional PHP-FPM status" />
+                <PodsPanel overview={overview} />
+              </section>
 
-            <section className="card">
-              <div className="card-head">
-                <h2>Top SQL digests</h2>
-                <span className="kicker">normalized statements · literals replaced with ?</span>
-              </div>
-              <SqlTable rows={overview.sql} />
-            </section>
+              <section className="card">
+                <CardHead icon={FileWarning} tone="amber" title="Error & slow samples" kicker="100% sampled · newest first · max 25" />
+                <SamplesTable rows={overview.samples} />
+              </section>
 
-            <section className="card">
-              <div className="card-head">
-                <h2>Pods</h2>
-                <span className="kicker">cgroup CPU / memory · optional PHP-FPM status</span>
-              </div>
-              <PodsPanel overview={overview} />
-            </section>
-
-            <section className="card">
-              <div className="card-head">
-                <h2>Error &amp; slow samples</h2>
-                <span className="kicker">100% sampled · newest first · max 25</span>
-              </div>
-              <SamplesTable rows={overview.samples} />
-            </section>
-
-            <footer className="page-foot">
-              <span>
-                Range {overview.from} → {overview.to} · {overview.window} buckets
-              </span>
-              <span>Percentiles are bucket upper bounds. Agent payloads are capped at one 1400-byte UDP datagram.</span>
-            </footer>
-          </>
-        )}
+              <footer className="page-foot">
+                <span>
+                  Range {overview.from} → {overview.to} · {overview.window} buckets
+                </span>
+                <span>Percentiles are bucket upper bounds. Agent payloads are capped at one 1400-byte UDP datagram.</span>
+              </footer>
+            </>
+          )}
         </main>
       </div>
     </div>
