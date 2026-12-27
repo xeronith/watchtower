@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: watchtower-collector
+  namespace: watchtower
+  labels:
+    app.kubernetes.io/name: watchtower-collector
+    app.kubernetes.io/part-of: watchtower
+data:
+  # Listener addresses inside the collector pod. Agents reach UDP 9109 through
+  # the DaemonSet's hostPort on the node IP (status.hostIP).
+  WATCHTOWER_UDP_ADDR: ":9109"
+  WATCHTOWER_HTTP_ADDR: ":9110"
+
+  # Bounded in-memory ring between the UDP receiver and the Postgres flusher.
+  # When full, the oldest packet is evicted (counted, never blocking the socket).
+  WATCHTOWER_RING_CAPACITY: "65536"
+  WATCHTOWER_FLUSH_INTERVAL: "2s"
+  WATCHTOWER_SAMPLE_INTERVAL: "5s"
+
+  # Daily partitions older than these are dropped by the hourly maintenance loop.
+  WATCHTOWER_ROLLUP_RETENTION_DAYS: "30"
+  WATCHTOWER_SAMPLE_RETENTION_DAYS: "7"
+  WATCHTOWER_DB_MAX_CONNS: "4"
+  WATCHTOWER_LOG_LEVEL: "info"
+
+  # The collector samples the cgroup its process lives in (cgroup v2 root
+  # inside its own pod), so pod charts show the collector's own footprint.
+  # For accurate app CPU/RSS, run the collector as a sidecar in the app pod or
+  # point WATCHTOWER_CGROUP_PATH at that pod's cgroup directory.
+  WATCHTOWER_CGROUP_PATH: "/sys/fs/cgroup"
+
+  # Optional FPM pool status scrape. Leave unset for a node-wide DaemonSet: one
+  # URL cannot cover every app pod on the node. Set it when the collector runs
+  # next to a single FPM pool (for example a sidecar deployment).
+  # WATCHTOWER_FPM_STATUS_URL: "http://127.0.0.1:8080/status?json"

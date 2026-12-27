@@ -1,0 +1,55 @@
+# EXAMPLE ONLY: the environment wiring a Laravel app needs on Kubernetes so the
+# agent reaches the node-local Watchtower DaemonSet and labels its packets.
+# Merge these variables into your own Deployment; replace REPLACE_APP_IMAGE.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: laravel-app
+  namespace: demo
+  labels:
+    app.kubernetes.io/name: laravel-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: laravel-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: laravel-app
+    spec:
+      containers:
+        - name: app
+          image: REPLACE_APP_IMAGE
+          env:
+            # Opt-out switch understood by the agent's service provider.
+            - name: NIGHTWATCH_OSS_ENABLED
+              value: "true"
+            # status.hostIP is an IP literal, so the agent never performs DNS on
+            # the request path. UDP 9109 arrives at the DaemonSet via hostPort.
+            - name: WATCHTOWER_COLLECTOR_HOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: WATCHTOWER_COLLECTOR_PORT
+              value: "9109"
+            - name: WATCHTOWER_SAMPLE_RATE
+              value: "0.05"
+            - name: WATCHTOWER_SLOW_REQUEST_MS
+              value: "500"
+            - name: WATCHTOWER_SLOW_QUERY_MS
+              value: "100"
+            # Packet identity (also used by the Kubernetes downward API).
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          # ... your image's ports, probes and resources ...
