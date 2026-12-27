@@ -23,8 +23,8 @@ export function fmtRps(value) {
 export function fmtMs(value) {
   const n = Number(value) || 0;
   if (n >= 1000) return `${twoDecimals.format(n / 1000)} s`;
-  if (n >= 100) return `${oneDecimal.format(n)} ms`;
-  if (n >= 10) return `${twoDecimals.format(n)} ms`;
+  if (n >= 100) return `${numberFormat.format(Math.round(n))} ms`;
+  if (n >= 10) return `${oneDecimal.format(n)} ms`;
   return `${Math.round(n * 1000) / 1000} ms`;
 }
 

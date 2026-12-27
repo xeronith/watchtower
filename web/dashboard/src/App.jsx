@@ -120,105 +120,115 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <span />
+      <header className="hero">
+        <div className="hero-inner">
+          <div className="topbar">
+            <div className="brand">
+              <div className="brand-mark" aria-hidden="true">
+                <span />
+              </div>
+              <span className="brand-name">Watchtower</span>
+            </div>
+            <div className="topbar-right">
+              <span className="live-pill" aria-live="polite">
+                <span className={`live-dot ${loading ? 'pulsing' : ''}`} aria-hidden="true" />
+                {updatedAt ? `Updated ${fmtTime(updatedAt.toISOString())} · every 5 s` : 'Loading first snapshot…'}
+              </span>
+              <button type="button" className="ghost-button" onClick={() => setTick((value) => value + 1)} disabled={loading}>
+                Refresh
+              </button>
+              <button type="button" className="ghost-button" onClick={handleLogout}>
+                Sign out
+              </button>
+            </div>
           </div>
-          <div>
-            <h1>Watchtower</h1>
-            <p className="muted small">Laravel + PHP-FPM request, SQL and pod telemetry</p>
+          <div className="hero-copy">
+            <span className="chip">Laravel + PHP-FPM observability</span>
+            <h1>Request, SQL and pod telemetry</h1>
+            <p>A calm, live read on traffic, database time and pod health from your instrumented PHP services.</p>
           </div>
-        </div>
-        <div className="topbar-right">
-          <span className={`live-dot ${loading ? 'pulsing' : ''}`} aria-hidden="true" />
-          <span className="muted small" aria-live="polite">
-            {updatedAt ? `Updated ${fmtTime(updatedAt.toISOString())} · refreshes every 5 s` : 'Loading first snapshot…'}
-          </span>
-          <button type="button" className="ghost-button" onClick={() => setTick((value) => value + 1)} disabled={loading}>
-            Refresh
-          </button>
-          <button type="button" className="ghost-button" onClick={handleLogout}>
-            Sign out
-          </button>
         </div>
       </header>
 
-      <nav className="filterbar" aria-label="Dashboard filters">
-        <div className="filter-group" role="group" aria-label="Time range">
-          {Object.entries(RANGES).map(([key, spec]) => (
+      <div className="page">
+        <nav className="filterbar" aria-label="Dashboard filters">
+          <div className="filter-group">
+            <span className="filter-label" id="range-label">Time range</span>
+            <div className="segmented" role="group" aria-labelledby="range-label">
+              {Object.entries(RANGES).map(([key, spec]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`seg-button ${range === key ? 'active' : ''}`}
+                  aria-pressed={range === key}
+                  onClick={() => handleRange(key)}
+                >
+                  {spec.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="window-select">Bucket size</label>
+            <select id="window-select" value={windowKey} onChange={(event) => setWindowKey(event.target.value)}>
+              {windowOptions.map((key) => (
+                <option key={key} value={key}>
+                  {WINDOW_LABELS[key]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="route-select">Route</label>
+            <select id="route-select" value={route} onChange={(event) => setRoute(event.target.value)}>
+              <option value="">All routes</option>
+              {routeOptions.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="pod-select">Pod</label>
+            <select id="pod-select" value={pod} onChange={(event) => setPod(event.target.value)}>
+              <option value="">All pods</option>
+              {podOptions.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {hasFilters ? (
             <button
-              key={key}
               type="button"
-              className={`seg-button ${range === key ? 'active' : ''}`}
-              aria-pressed={range === key}
-              onClick={() => handleRange(key)}
+              className="link-button"
+              onClick={() => {
+                setRoute('');
+                setPod('');
+              }}
             >
-              {spec.label}
+              Clear filters
             </button>
-          ))}
-        </div>
+          ) : null}
+        </nav>
 
-        <div className="filter-group">
-          <label htmlFor="window-select">Bucket size</label>
-          <select id="window-select" value={windowKey} onChange={(event) => setWindowKey(event.target.value)}>
-            {windowOptions.map((key) => (
-              <option key={key} value={key}>
-                {WINDOW_LABELS[key]}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="filter-group">
-          <label htmlFor="route-select">Route</label>
-          <select id="route-select" value={route} onChange={(event) => setRoute(event.target.value)}>
-            <option value="">All routes</option>
-            {routeOptions.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="filter-group">
-          <label htmlFor="pod-select">Pod</label>
-          <select id="pod-select" value={pod} onChange={(event) => setPod(event.target.value)}>
-            <option value="">All pods</option>
-            {podOptions.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {hasFilters ? (
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => {
-              setRoute('');
-              setPod('');
-            }}
-          >
-            Clear filters
-          </button>
-        ) : null}
-      </nav>
-
-      <main className="content">
-        {error ? (
-          <div className="banner warn" role="alert">
-            {overview ? `Showing the last successful snapshot. ${error}` : error}
-          </div>
-        ) : null}
-        {authError ? (
-          <div className="banner warn" role="alert">
-            {authError}
-          </div>
-        ) : null}
+        <main className="content">
+          {error ? (
+            <div className="banner warn" role="alert">
+              {overview ? `Showing the last successful snapshot. ${error}` : error}
+            </div>
+          ) : null}
+          {authError ? (
+            <div className="banner warn" role="alert">
+              {authError}
+            </div>
+          ) : null}
 
         {!overview ? (
           <div className="loading-panel" aria-live="polite">
@@ -306,7 +316,8 @@ export default function App() {
             </footer>
           </>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

@@ -21,6 +21,7 @@ kubeconfig*
 # Editor / OS noise
 .DS_Store
 .idea/
+.openidea/
 .vscode/
 
 # PHPUnit cache

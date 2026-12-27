@@ -1,17 +1,19 @@
 import { fmtTime, fmtMs, fmtPct, fmtShortTime } from './format';
 
+// Doctoreto palette (see DESIGN.md): calm medical blue, slate text, sparse
+// semantic accents on a light surface.
 export const palette = {
-  blue: '#38bdf8',
-  green: '#34d399',
-  amber: '#fbbf24',
-  red: '#f87171',
-  purple: '#a78bfa',
-  pink: '#f472b6',
-  cyan: '#22d3ee',
-  orange: '#fb923c',
-  slate: '#94a3b8',
-  lime: '#a3e635',
+  blue: '#3D7BE0',
+  blueSoft: '#5B8EE6',
+  blueDeep: '#4D82E2',
+  green: '#16A34A',
+  amber: '#F59E0B',
+  red: '#E63B2E',
+  slate: '#394959',
+  muted: '#667085',
 };
+
+const FONT = "'Iran Sans', 'IRANSans', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 const STATUS_KEYS = ['2xx', '3xx', '4xx', '5xx', 'other'];
 const STATUS_COLORS = {
@@ -19,7 +21,7 @@ const STATUS_COLORS = {
   '3xx': palette.blue,
   '4xx': palette.amber,
   '5xx': palette.red,
-  other: palette.slate,
+  other: '#98A2B3',
 };
 const STATUS_LABELS = {
   '2xx': '2xx success',
@@ -29,35 +31,50 @@ const STATUS_LABELS = {
   other: 'other',
 };
 
-const GRID = 'rgba(148, 163, 184, 0.12)';
-const TICK = '#94a3b8';
-const LEGEND = '#cbd5e1';
+const SERIES_COLORS = [palette.blue, '#0D9488', palette.amber, palette.slate, palette.blueSoft, palette.green];
+
+const GRID = '#F2F4F7';
+const TICK = '#667085';
+const LEGEND = '#394959';
 
 function baseOptions(extra = {}) {
   return {
+    font: { family: FONT, size: 12, weight: 300 },
     interaction: { mode: 'index', intersect: false },
     plugins: {
       legend: {
-        labels: { color: LEGEND, boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded' },
+        labels: {
+          color: LEGEND,
+          boxWidth: 10,
+          boxHeight: 10,
+          usePointStyle: true,
+          pointStyle: 'rectRounded',
+          padding: 16,
+          font: { family: FONT, size: 12, weight: 400 },
+        },
       },
       tooltip: {
-        backgroundColor: 'rgba(8, 13, 25, 0.96)',
-        borderColor: 'rgba(148, 163, 184, 0.25)',
+        backgroundColor: '#FFFFFF',
+        borderColor: '#EAECF0',
         borderWidth: 1,
-        padding: 10,
-        titleColor: '#e2e8f0',
-        bodyColor: '#cbd5e1',
+        cornerRadius: 8,
+        padding: 12,
+        titleColor: '#394959',
+        bodyColor: '#667085',
+        titleFont: { family: FONT, size: 12, weight: 500 },
+        bodyFont: { family: FONT, size: 12, weight: 400 },
       },
     },
     scales: {
       x: {
         grid: { display: false },
-        ticks: { color: TICK, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+        ticks: { color: TICK, maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { family: FONT, size: 11, weight: 400 } },
       },
       y: {
         beginAtZero: true,
         grid: { color: GRID },
-        ticks: { color: TICK, maxTicksLimit: 6 },
+        border: { display: false },
+        ticks: { color: TICK, maxTicksLimit: 6, font: { family: FONT, size: 11, weight: 400 } },
       },
     },
     ...extra,
@@ -100,7 +117,7 @@ export function buildTrafficChart(overview) {
         label: 'Requests / s',
         data: rps,
         borderColor: palette.blue,
-        backgroundColor: 'rgba(56, 189, 248, 0.14)',
+        backgroundColor: 'rgba(61, 123, 224, 0.12)',
         borderWidth: 2,
         pointRadius: 0,
         pointHoverRadius: 3,
@@ -111,7 +128,7 @@ export function buildTrafficChart(overview) {
         label: '5xx errors / s',
         data: errorsRps,
         borderColor: palette.red,
-        backgroundColor: 'rgba(248, 113, 113, 0.12)',
+        backgroundColor: 'rgba(230, 59, 46, 0.08)',
         borderWidth: 1.5,
         borderDash: [5, 4],
         pointRadius: 0,
@@ -156,7 +173,7 @@ export function buildStatusChart(overview) {
   const options = baseOptions({
     scales: {
       x: { stacked: true, grid: { display: false }, ticks: { color: TICK, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
-      y: { stacked: true, beginAtZero: true, grid: { color: GRID }, ticks: { color: TICK, maxTicksLimit: 6 } },
+      y: { stacked: true, beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { color: TICK, maxTicksLimit: 6 } },
     },
   });
 
@@ -220,6 +237,7 @@ export function buildLatencyChart(overview) {
         beginAtZero: true,
         position: 'left',
         grid: { color: GRID },
+        border: { display: false },
         ticks: { color: TICK, maxTicksLimit: 6, callback: (value) => `${value} ms` },
         title: { display: true, text: 'Latency (histogram upper bound)', color: TICK },
       },
@@ -257,7 +275,7 @@ function podLabels(pods) {
 export function buildPodCpuChart(overview) {
   const pods = overview.pods || [];
   const labels = podLabels(pods);
-  const colors = [palette.purple, palette.cyan, palette.orange, palette.pink, palette.lime, palette.blue];
+  const colors = SERIES_COLORS;
   const datasets = pods.map((pod, index) => {
     const byT = new Map((pod.series || []).map((point) => [point.t, Number(point.cpu_millicores) || 0]));
     return {
@@ -286,14 +304,14 @@ export function buildPodCpuChart(overview) {
 export function buildPodMemoryChart(overview) {
   const pods = overview.pods || [];
   const labels = podLabels(pods);
-  const colors = [palette.purple, palette.cyan, palette.orange, palette.pink, palette.lime, palette.blue];
+  const colors = SERIES_COLORS;
   const datasets = pods.map((pod, index) => {
     const byT = new Map((pod.series || []).map((point) => [point.t, (Number(point.memory_bytes) || 0) / (1024 * 1024)]));
     return {
       label: pod.pod,
       data: labels.map((t) => (byT.has(t) ? byT.get(t) : null)),
       borderColor: colors[index % colors.length],
-      backgroundColor: `${colors[index % colors.length]}22`,
+      backgroundColor: `${colors[index % colors.length]}1F`,
       borderWidth: 2,
       pointRadius: 0,
       tension: 0.25,
@@ -319,7 +337,7 @@ export function buildFpmChart(overview) {
   if (!hasFpm) return null;
 
   const labels = podLabels(pods);
-  const colors = [palette.purple, palette.cyan, palette.orange, palette.pink, palette.lime, palette.blue];
+  const colors = SERIES_COLORS;
   const datasets = [];
   pods.forEach((pod, index) => {
     const color = colors[index % colors.length];
