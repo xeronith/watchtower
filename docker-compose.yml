@@ -1,0 +1,144 @@
+name: watchtower
+
+# Local demo of the full pipeline:
+#   k6 loadgen (~1000 RPS) -> nginx -> PHP-FPM mock app (with Watchtower agent)
+#   app --UDP/9109--> collector --> Postgres --> collector API --> dashboard (nginx)
+#
+# Fixed addresses are used on purpose: the agent only accepts IP literals for
+# the collector (no DNS on the request path) and nginx restricts /status to the
+# compose subnet. Everything binds to 127.0.0.1 on the host.
+#
+# Tokens below are local demo placeholders. Never reuse them anywhere real.
+
+services:
+  postgres:
+    image: postgres:16.2-alpine
+    environment:
+      POSTGRES_USER: watchtower
+      POSTGRES_PASSWORD: watchtower
+      POSTGRES_DB: watchtower
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U watchtower -d watchtower"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks:
+      watchtower:
+        ipv4_address: 172.28.0.14
+    restart: unless-stopped
+
+  collector:
+    build:
+      context: .
+      dockerfile: cmd/collector/Dockerfile
+    environment:
+      WATCHTOWER_DATABASE_URL: postgres://watchtower:watchtower@postgres:5432/watchtower?sslmode=disable
+      WATCHTOWER_API_TOKEN: dev-dashboard-token
+      WATCHTOWER_INGEST_TOKEN: dev-ingest-token
+      # Internal FPM pool status, scraped every 5 s next to the cgroup sample.
+      WATCHTOWER_FPM_STATUS_URL: http://app-nginx/status?json
+      # Docker puts the container's own cgroup at /sys/fs/cgroup (v2).
+      WATCHTOWER_CGROUP_PATH: /sys/fs/cgroup
+      WATCHTOWER_ROLLUP_RETENTION_DAYS: "14"
+      WATCHTOWER_SAMPLE_RETENTION_DAYS: "3"
+      WATCHTOWER_LOG_LEVEL: info
+      # The cgroup being sampled is the collector's own: pod charts show the
+      # collector's CPU/RSS (its overhead), not the app's.
+      POD_NAME: watchtower-collector
+      NAMESPACE: demo
+      NODE_NAME: demo-node
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "9109/udp"
+      - "9110"
+    ports:
+      - "127.0.0.1:9110:9110"
+    networks:
+      watchtower:
+        ipv4_address: 172.28.0.10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: demo/php/Dockerfile
+    environment:
+      # Flip to "false" to measure the agent's overhead (benchmarks/overhead.sh).
+      NIGHTWATCH_OSS_ENABLED: ${NIGHTWATCH_OSS_ENABLED:-true}
+      # Must be an IP literal: hostnames are rejected so DNS never runs per request.
+      WATCHTOWER_COLLECTOR_HOST: 172.28.0.10
+      WATCHTOWER_COLLECTOR_PORT: "9109"
+      WATCHTOWER_SAMPLE_RATE: "0.05"
+      WATCHTOWER_SLOW_REQUEST_MS: "500"
+      WATCHTOWER_SLOW_QUERY_MS: "100"
+      WATCHTOWER_MAX_PAYLOAD_BYTES: "1400"
+      POD_NAME: demo-app-0
+      NAMESPACE: demo
+      NODE_NAME: demo-node
+      WATCHTOWER_DEBUG: "false"
+    depends_on:
+      - collector
+    networks:
+      watchtower:
+        ipv4_address: 172.28.0.11
+    restart: unless-stopped
+
+  app-nginx:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./demo/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      - app
+    networks:
+      watchtower:
+        ipv4_address: 172.28.0.12
+    restart: unless-stopped
+
+  loadgen:
+    image: grafana/k6:0.54.0
+    # The image runs as a non-root user; the local demo runs k6 as root so it
+    # can write summary exports into the bind-mounted benchmarks/results.
+    user: "0:0"
+    command: ["run", "/scripts/traffic.js"]
+    environment:
+      TARGET: http://app-nginx
+      TRAFFIC: ${K6_TRAFFIC:-mix}
+      RATE: ${K6_RATE:-1000}
+      DURATION: ${K6_DURATION:-10m}
+    volumes:
+      - ./benchmarks/k6:/scripts:ro
+      - ./benchmarks/results:/results
+    depends_on:
+      - app-nginx
+    networks:
+      watchtower:
+        ipv4_address: 172.28.0.15
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ./web/dashboard
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - collector
+    networks:
+      watchtower:
+        ipv4_address: 172.28.0.13
+    restart: unless-stopped
+
+networks:
+  watchtower:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  pgdata:

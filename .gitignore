@@ -1,0 +1,27 @@
+# Local caches and tooling kept inside the project folder
+.cache/
+.tools/
+node_modules/
+dist/
+vendor/
+
+# Build output
+bin/
+coverage.out
+benchmarks/results/*.json
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig*
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+
+# PHPUnit cache
+.phpunit.cache/

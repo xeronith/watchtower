@@ -1,0 +1,18 @@
+# Root build context is used by cmd/collector and demo/php images.
+# Keep local tooling, caches, secrets and unrelated directories out of it.
+.git
+.tools
+.cache
+bin
+**/node_modules
+**/vendor
+**/dist
+web
+deploy
+docs
+benchmarks/results
+*.md
+LICENSE
+.env
+.env.*
+*.log
