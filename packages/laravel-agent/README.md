@@ -25,6 +25,16 @@ Environment variables: `NIGHTWATCH_OSS_ENABLED`, `WATCHTOWER_COLLECTOR_HOST`
 `WATCHTOWER_MAX_SLOW_SAMPLES`, `WATCHTOWER_RECORD_QUERIES`,
 `WATCHTOWER_DEBUG`, `POD_NAME`, `NAMESPACE`, `NODE_NAME`.
 
+Profiling environment variables: `WATCHTOWER_PROFILING_ENABLED` (default
+true), `WATCHTOWER_PROFILING_DRIVER` (`xhprof`), `WATCHTOWER_PROFILING_CONTROL_URL`,
+`WATCHTOWER_PROFILING_INGEST_URL`, `WATCHTOWER_INGEST_TOKEN`,
+`WATCHTOWER_PROFILING_CACHE_TTL`, `WATCHTOWER_PROFILING_TIMEOUT` and
+`WATCHTOWER_PROFILING_MAX_EDGES`. Profiling is off unless the collector has an
+active session; the agent polls the control URL and uploads sampled XHProf call
+edges to the ingest URL over HTTP. Install `ext-xhprof` in the PHP image to
+enable collection; without it the agent remains fail-open and keeps normal
+request telemetry working.
+
 See the repository root `README.md` and `docs/integration.md` for the full
 setup, sampling math and UDP tradeoffs.
 

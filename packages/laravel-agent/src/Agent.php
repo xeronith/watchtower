@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Watchtower\Laravel;
 
+use Watchtower\Laravel\Profiling\Profiler;
+
 /**
  * Request-scoped telemetry accumulator.
  *
@@ -31,6 +33,7 @@ final class Agent
     private $emit;
     private Sampler $sampler;
     private SqlNormalizer $normalizer;
+    private ?Profiler $profiler;
 
     /** @var callable(): float seconds from an arbitrary monotonic origin */
     private $clock;
@@ -64,6 +67,7 @@ final class Agent
         ?Sampler $sampler = null,
         ?callable $clock = null,
         ?SqlNormalizer $normalizer = null,
+        ?Profiler $profiler = null,
     ) {
         $config = array_merge(self::defaults(), $config);
 
@@ -92,6 +96,7 @@ final class Agent
         $this->emit = $emit;
         $this->sampler = $sampler ?? new Sampler($rate);
         $this->normalizer = $normalizer ?? new SqlNormalizer();
+        $this->profiler = $profiler;
         $this->clock = $clock ?? static fn (): float => hrtime(true) / 1e9;
     }
 
@@ -138,6 +143,13 @@ final class Agent
         $this->method = preg_match('/^[A-Z]{1,16}$/', $method) === 1 ? $method : 'OTHER';
         $this->path = $path;
         $this->startedAt = $this->now();
+        if ($this->profiler !== null) {
+            try {
+                $this->profiler->begin($this->pod, $this->namespace, $this->node);
+            } catch (\Throwable) {
+                // Fail open: profiling must never affect the request.
+            }
+        }
     }
 
     /** Records the matched route template, e.g. "api/users/{id}". */
@@ -239,6 +251,18 @@ final class Agent
             $isError = $this->failed || $status >= 500;
             $slowRequest = $durationMs >= $this->slowRequestMs;
             $hasSlowQuery = $this->hasSlowQuery;
+            $route = $this->route !== '' ? $this->route : self::normalizePath($this->path);
+
+            // Profiling is independent from ordinary request sampling: the
+            // profiler has its own session rate and must close before the
+            // weight gate below.
+            if ($this->profiler !== null) {
+                try {
+                    $this->profiler->finish($status, $durationMs, $route, $this->routeName, $this->method);
+                } catch (\Throwable) {
+                    // Fail open: profiling must never affect the response.
+                }
+            }
 
             // Errors, slow requests, slow queries and all 4xx are always sent
             // with weight 1; everything else is sampled with weight 1/rate.
@@ -253,7 +277,6 @@ final class Agent
                 $memory = 0;
             }
 
-            $route = $this->route !== '' ? $this->route : self::normalizePath($this->path);
             $payload = $this->buildPayload(
                 status: $status,
                 durationMs: $durationMs,
@@ -280,6 +303,13 @@ final class Agent
 
     private function reset(): void
     {
+        if ($this->profiler !== null) {
+            try {
+                $this->profiler->abort();
+            } catch (\Throwable) {
+                // Fail open.
+            }
+        }
         $this->active = false;
         $this->startedAt = 0.0;
         $this->method = 'GET';

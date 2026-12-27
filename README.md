@@ -271,6 +271,36 @@ Storage is best-effort by design: the flusher pops the ring, builds a batch and
 upserts it. If Postgres is unavailable the popped batch is logged and dropped
 so memory stays bounded; incoming UDP keeps flowing.
 
+## On-demand function profiling
+
+CPU and memory can be broken down by PHP function with the optional [XHProf](https://pecl.php.net/package/xhprof) extension. Profiling is off by default and is controlled at runtime from the dashboard **Function profiling** panel or the collector API, so you can start a session when latency or CPU is high and leave it running for hours or days without redeploying.
+
+- XHProf samples weighted CPU time, wall time and Zend heap allocations per call edge (`parent -> function`). Memory is Zend heap usage, not process RSS; shared memory, OPcache and extensions are not attributed to PHP functions.
+- The Laravel agent polls `GET /v1/profiling/control` (cached for a few seconds in a shared temp file so FPM workers do not add a request to every call). When a session is active it profiles each request with probability `sample_rate`, weights the profile by `1 / sample_rate`, and posts compact profile edges to `POST /v1/profiles` after the response is sent.
+- Profiling is fail-open: without the extension, without ingest configuration, or on network errors, requests continue normally.
+- Sessions have a driver, sample rate and expiry (1 hour to 7 days). Starting a new session stops the previous active one. Raw profiles are stored in the daily partitioned `profile_rollups` table and retained with `WATCHTOWER_SAMPLE_RETENTION_DAYS`.
+
+Agent environment variables for the example image:
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `WATCHTOWER_PROFILING_ENABLED` | `true` | Set to `false` to disable polling entirely |
+| `WATCHTOWER_PROFILING_DRIVER` | `xhprof` | Only `xhprof` is supported |
+| `WATCHTOWER_PROFILING_CONTROL_URL` | empty | e.g. `http://collector:9110/v1/profiling/control`; empty disables profiling |
+| `WATCHTOWER_PROFILING_INGEST_URL` | empty | e.g. `http://collector:9110/v1/profiles` |
+| `WATCHTOWER_INGEST_TOKEN` | empty | Must match collector `WATCHTOWER_INGEST_TOKEN` |
+| `WATCHTOWER_PROFILING_CACHE_TTL` | `3` | Seconds between control polls per worker (0-60) |
+| `WATCHTOWER_PROFILING_TIMEOUT` | `0.6` | Control/profile HTTP timeout in seconds (0.05-5) |
+| `WATCHTOWER_PROFILING_MAX_EDGES` | `300` | Maximum edges kept per profile |
+
+Dashboard API for managing sessions (Bearer `WATCHTOWER_API_TOKEN`):
+
+- `POST /api/profiling/start` with `{"sample_rate": 0.05, "duration_hours": 1}` (rate `0 < r <= 1`, duration up to 168 hours)
+- `POST /api/profiling/stop`
+- `GET /api/profiling?range=15m&route=&pod=&session_id=` returns sessions plus inclusive/self CPU, wall time and memory by function and call edge.
+
+Install XHProf in your PHP image, for example `pecl install xhprof-2.3.10 && docker-php-ext-enable xhprof`. The demo image already does this. The dashboard panel groups sampled edges into a flame graph and a top-functions table with CPU, wall time and memory switches.
+
 ## Kubernetes
 
 ```bash

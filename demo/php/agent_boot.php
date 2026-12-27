@@ -109,7 +109,25 @@ function watchtower_demo_agent(array $overrides = [], ?callable $emit = null): A
         }
     }
 
-    return new Agent($config, $emit);
+    $profiler = null;
+    try {
+        $profiler = new Watchtower\Laravel\Profiling\Profiler([
+            'enabled' => watchtower_demo_bool('WATCHTOWER_PROFILING_ENABLED', true),
+            'driver' => watchtower_demo_env('WATCHTOWER_PROFILING_DRIVER', 'xhprof'),
+            'control_url' => watchtower_demo_env('WATCHTOWER_PROFILING_CONTROL_URL'),
+            'ingest_url' => watchtower_demo_env('WATCHTOWER_PROFILING_INGEST_URL'),
+            'token' => watchtower_demo_env('WATCHTOWER_INGEST_TOKEN'),
+            'cache_ttl_seconds' => watchtower_demo_float('WATCHTOWER_PROFILING_CACHE_TTL', 3.0),
+            'timeout_seconds' => watchtower_demo_float('WATCHTOWER_PROFILING_TIMEOUT', 0.6),
+            'max_edges' => (int) watchtower_demo_float('WATCHTOWER_PROFILING_MAX_EDGES', 300.0),
+        ]);
+    } catch (Throwable $error) {
+        if ($debug) {
+            error_log('watchtower demo profiler unavailable: ' . $error->getMessage());
+        }
+    }
+
+    return new Agent($config, $emit, null, null, null, $profiler);
 }
 
 /**

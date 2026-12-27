@@ -23,6 +23,7 @@ import (
 	"watchtower/internal/fpm"
 	"watchtower/internal/ingest"
 	"watchtower/internal/model"
+	"watchtower/internal/profiling"
 	"watchtower/internal/ring"
 	"watchtower/internal/rollup"
 	"watchtower/internal/store"
@@ -114,6 +115,9 @@ func run() error {
 	mux := http.NewServeMux()
 	apiSrv.Register(mux)
 	mux.Handle("/v1/ingest", ingest.NewBatchHandler(packets, cfg.ingestToken, logger))
+	if cfg.ingestToken != "" {
+		profiling.NewHandler(pgStore, cfg.ingestToken, logger).Register(mux)
+	}
 
 	httpSrv := &http.Server{
 		Handler:           mux,

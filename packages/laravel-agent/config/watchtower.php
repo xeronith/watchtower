@@ -44,4 +44,21 @@ return [
 
     // Log sender setup problems locally. Never logs request data.
     'debug' => (bool) env('WATCHTOWER_DEBUG', false),
+
+    /*
+     * On-demand function-level profiling. Disabled unless a collector control
+     * URL, ingest URL and token are configured plus the xhprof extension is
+     * loaded. The collector decides when a session is active; the agent only
+     * polls a small cached control document and uploads sampled call graphs.
+     */
+    'profiling' => [
+        'enabled' => (bool) env('WATCHTOWER_PROFILING_ENABLED', true),
+        'driver' => (string) env('WATCHTOWER_PROFILING_DRIVER', 'xhprof'),
+        'control_url' => (string) env('WATCHTOWER_PROFILING_CONTROL_URL', ''),
+        'ingest_url' => (string) env('WATCHTOWER_PROFILING_INGEST_URL', ''),
+        'token' => (string) env('WATCHTOWER_INGEST_TOKEN', ''),
+        'cache_ttl_seconds' => (float) env('WATCHTOWER_PROFILING_CACHE_TTL', 3),
+        'timeout_seconds' => (float) env('WATCHTOWER_PROFILING_TIMEOUT', 0.6),
+        'max_edges' => (int) env('WATCHTOWER_PROFILING_MAX_EDGES', 300),
+    ],
 ];

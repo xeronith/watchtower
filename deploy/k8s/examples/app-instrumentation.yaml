@@ -39,6 +39,20 @@ spec:
               value: "500"
             - name: WATCHTOWER_SLOW_QUERY_MS
               value: "100"
+            # On-demand XHProf profiling (requires ext-xhprof in the PHP image
+            # and the collector HTTP port 9110 reachable from the pod).
+            - name: WATCHTOWER_PROFILING_ENABLED
+              value: "true"
+            - name: WATCHTOWER_PROFILING_CONTROL_URL
+              value: "http://$(WATCHTOWER_COLLECTOR_HOST):9110/v1/profiling/control"
+            - name: WATCHTOWER_PROFILING_INGEST_URL
+              value: "http://$(WATCHTOWER_COLLECTOR_HOST):9110/v1/profiles"
+            - name: WATCHTOWER_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: watchtower-ingest
+                  key: token
+                  optional: true
             # Packet identity (also used by the Kubernetes downward API).
             - name: POD_NAME
               valueFrom:

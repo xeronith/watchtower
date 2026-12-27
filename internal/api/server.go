@@ -67,6 +67,9 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
 	mux.Handle("GET /api/overview", s.requireAuth(http.HandlerFunc(s.handleOverview)))
+	mux.Handle("GET /api/profiling", s.requireAuth(http.HandlerFunc(s.handleProfiling)))
+	mux.Handle("POST /api/profiling/start", s.requireAuth(http.HandlerFunc(s.handleProfilingStart)))
+	mux.Handle("POST /api/profiling/stop", s.requireAuth(http.HandlerFunc(s.handleProfilingStop)))
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

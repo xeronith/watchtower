@@ -80,6 +80,11 @@ services:
       NAMESPACE: demo
       NODE_NAME: demo-node
       WATCHTOWER_DEBUG: "false"
+      WATCHTOWER_PROFILING_ENABLED: "true"
+      WATCHTOWER_PROFILING_DRIVER: xhprof
+      WATCHTOWER_PROFILING_CONTROL_URL: http://172.28.0.10:9110/v1/profiling/control
+      WATCHTOWER_PROFILING_INGEST_URL: http://172.28.0.10:9110/v1/profiles
+      WATCHTOWER_INGEST_TOKEN: dev-ingest-token
     depends_on:
       - collector
     networks:

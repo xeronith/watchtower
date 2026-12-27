@@ -21,6 +21,7 @@ var partitionSpecs = []partitionSpec{
 	{table: "request_rollups", defaultRetain: 30},
 	{table: "sql_rollups", defaultRetain: 30},
 	{table: "request_samples", defaultRetain: 7},
+	{table: "profile_rollups", defaultRetain: 7},
 	{table: "pod_metrics", defaultRetain: 30},
 }
 
@@ -106,7 +107,7 @@ func DropOldPartitions(ctx context.Context, pool *pgxpool.Pool, now time.Time, r
 	for _, spec := range partitionSpecs {
 		retention := spec.defaultRetain
 		switch spec.table {
-		case "request_samples":
+		case "request_samples", "profile_rollups":
 			if sampleRetentionDays > 0 {
 				retention = sampleRetentionDays
 			}

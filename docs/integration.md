@@ -194,3 +194,23 @@ from the downward API so the dashboard can filter by pod.
 - The collector host must be an IP literal; service DNS names are refused on
   purpose. Resolve the collector address at deploy time (static IP, `hostIP`,
   or Service `clusterIP`).
+
+## 10. Optional function profiling (XHProf)
+
+Set up runtime-controlled profiling by installing XHProf in the PHP image (`pecl install xhprof-2.3.10 && docker-php-ext-enable xhprof`) and pointing the agent at the collector HTTP API:
+
+```dotenv
+WATCHTOWER_PROFILING_ENABLED=true
+WATCHTOWER_PROFILING_DRIVER=xhprof
+WATCHTOWER_PROFILING_CONTROL_URL=http://collector:9110/v1/profiling/control
+WATCHTOWER_PROFILING_INGEST_URL=http://collector:9110/v1/profiles
+WATCHTOWER_INGEST_TOKEN=change-me
+# optional tuning
+WATCHTOWER_PROFILING_CACHE_TTL=3
+WATCHTOWER_PROFILING_TIMEOUT=0.6
+WATCHTOWER_PROFILING_MAX_EDGES=300
+```
+
+Open the dashboard **Function profiling** panel, choose a sample rate (1%, 5%, 25% or 100%) and duration (1 hour to 7 days), then start. The panel shows active session status, sampled profiles, a flame graph and a top-functions table for CPU, wall time and memory. You can also drive it with `POST /api/profiling/start` (`{"sample_rate":0.05,"duration_hours":1}`), `POST /api/profiling/stop`, and `GET /api/profiling?range=15m`.
+
+Profiles are weighted by `1 / sample_rate`; a 5% session is statistically representative without profiling every request. Memory values are Zend heap allocations attributed to PHP call edges, not total process RSS. Profiling is fail-open and sends profiles after the HTTP response, so missing extensions, collector errors or expired sessions never fail a user request. Profile rollups are retained with `WATCHTOWER_SAMPLE_RETENTION_DAYS`.

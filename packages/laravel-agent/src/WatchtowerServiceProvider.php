@@ -9,6 +9,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
 use Watchtower\Laravel\Middleware\RecordRequest;
+use Watchtower\Laravel\Profiling\Profiler;
 
 final class WatchtowerServiceProvider extends ServiceProvider
 {
@@ -42,7 +43,19 @@ final class WatchtowerServiceProvider extends ServiceProvider
                 }
             }
 
-            return new Agent($config, $emit);
+            $profiler = null;
+            if ((bool) ($config['enabled'] ?? true)) {
+                $profiling = is_array($config['profiling'] ?? null) ? $config['profiling'] : [];
+                try {
+                    $profiler = new Profiler($profiling);
+                } catch (Throwable $e) {
+                    if ($debug) {
+                        $app['log']->warning('Watchtower profiler disabled: ' . $e->getMessage());
+                    }
+                }
+            }
+
+            return new Agent($config, $emit, null, null, null, $profiler);
         });
     }
 

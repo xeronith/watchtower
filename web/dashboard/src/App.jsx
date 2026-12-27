@@ -10,6 +10,7 @@ import {
   Clock,
   Code2,
   FileWarning,
+  Flame,
   Layers,
   LogOut,
   Radar,
@@ -19,7 +20,18 @@ import {
   Timer,
   X,
 } from 'lucide-react';
-import { ApiError, RANGES, WINDOW_LABELS, clearToken, fetchOverview, loadToken, saveToken } from './api.js';
+import {
+  ApiError,
+  RANGES,
+  WINDOW_LABELS,
+  clearToken,
+  fetchOverview,
+  fetchProfiling,
+  loadToken,
+  saveToken,
+  startProfiling,
+  stopProfiling,
+} from './api.js';
 import { buildLatencyChart, buildStatusChart, buildTrafficChart } from './charts.js';
 import ChartCanvas from './components/ChartCanvas.jsx';
 import CollapsiblePanel from './components/CollapsiblePanel.jsx';
@@ -28,6 +40,7 @@ import HeroVisual from './components/HeroVisual.jsx';
 import LoadingSkeleton from './components/LoadingSkeleton.jsx';
 import Login from './components/Login.jsx';
 import PodsPanel from './components/PodsPanel.jsx';
+import ProfilingPanel from './components/ProfilingPanel.jsx';
 import SamplesTable from './components/SamplesTable.jsx';
 import SqlTable from './components/SqlTable.jsx';
 import SummaryCards from './components/SummaryCards.jsx';
@@ -35,7 +48,7 @@ import { fmtTime } from './format.js';
 
 const POLL_MS = 5000;
 const PANEL_STORAGE_KEY = 'watchtower_collapsed_panels';
-const PANEL_IDS = ['traffic', 'status', 'latency', 'sql', 'pods', 'samples'];
+const PANEL_IDS = ['traffic', 'status', 'latency', 'sql', 'pods', 'profiling', 'samples'];
 
 function loadCollapsedPanels() {
   if (typeof window === 'undefined') return [];
@@ -61,6 +74,9 @@ export default function App() {
   const [route, setRoute] = useState('');
   const [pod, setPod] = useState('');
   const [overview, setOverview] = useState(null);
+  const [profiling, setProfiling] = useState(null);
+  const [profileError, setProfileError] = useState('');
+  const [profileBusy, setProfileBusy] = useState(false);
   const [error, setError] = useState('');
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -126,6 +142,36 @@ export default function App() {
     };
   }, [token, range, windowKey, route, pod, tick]);
 
+  useEffect(() => {
+    if (!token) return undefined;
+    const controller = new AbortController();
+    let cancelled = false;
+
+    fetchProfiling({ token, range, route, pod, signal: controller.signal })
+      .then((data) => {
+        if (cancelled) return;
+        setProfiling(data);
+        setProfileError('');
+      })
+      .catch((err) => {
+        if (cancelled || err?.name === 'AbortError') return;
+        if (err instanceof ApiError && err.status === 401) {
+          clearToken();
+          setToken('');
+          setOverview(null);
+          setProfiling(null);
+          setAuthError(err.message);
+        } else {
+          setProfileError(err?.message || 'Failed to load profiling data.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [token, range, route, pod, tick]);
+
   const trafficChart = useMemo(() => (overview ? buildTrafficChart(overview) : null), [overview]);
   const statusChart = useMemo(() => (overview ? buildStatusChart(overview) : null), [overview]);
   const latencyChart = useMemo(() => (overview ? buildLatencyChart(overview) : null), [overview]);
@@ -142,6 +188,8 @@ export default function App() {
     clearToken();
     setToken('');
     setOverview(null);
+    setProfiling(null);
+    setProfileError('');
     setError('');
     setAuthError('');
     setRoute('');
@@ -166,6 +214,48 @@ export default function App() {
 
   function toggleAllPanels() {
     setCollapsedPanels(allPanelsCollapsed ? [] : [...PANEL_IDS]);
+  }
+
+  async function handleStartProfiling(sampleRate, durationHours) {
+    setProfileBusy(true);
+    setProfileError('');
+    try {
+      await startProfiling({ token, sampleRate, durationHours });
+      setTick((value) => value + 1);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearToken();
+        setToken('');
+        setOverview(null);
+        setProfiling(null);
+        setAuthError(err.message);
+      } else {
+        setProfileError(err?.message || 'Failed to start profiling.');
+      }
+    } finally {
+      setProfileBusy(false);
+    }
+  }
+
+  async function handleStopProfiling() {
+    setProfileBusy(true);
+    setProfileError('');
+    try {
+      await stopProfiling({ token });
+      setTick((value) => value + 1);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearToken();
+        setToken('');
+        setOverview(null);
+        setProfiling(null);
+        setAuthError(err.message);
+      } else {
+        setProfileError(err?.message || 'Failed to stop profiling.');
+      }
+    } finally {
+      setProfileBusy(false);
+    }
   }
 
   if (!token) {
@@ -479,6 +569,24 @@ export default function App() {
                 onToggle={togglePanel}
               >
                 <PodsPanel overview={overview} />
+              </CollapsiblePanel>
+
+              <CollapsiblePanel
+                id="profiling"
+                icon={Flame}
+                tone="teal"
+                title="Function profiling"
+                kicker="On-demand XHProf sampling · CPU, wall time and Zend memory"
+                collapsed={isPanelCollapsed('profiling')}
+                onToggle={togglePanel}
+              >
+                <ProfilingPanel
+                  profiling={profiling}
+                  busy={profileBusy}
+                  error={profileError}
+                  onStart={handleStartProfiling}
+                  onStop={handleStopProfiling}
+                />
               </CollapsiblePanel>
 
               <CollapsiblePanel
