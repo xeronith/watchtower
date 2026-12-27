@@ -67,6 +67,9 @@ function watchtower_demo_float(string $key, float $default): float
  * array, one UDP socket, emit closure. Fail-open: if the socket cannot be
  * opened the agent still runs with a null emitter and nothing is sent.
  *
+ * Like Laravel on PHP-FPM, the agent is resolved per request: the container is
+ * request-scoped, so the non-blocking socket lives for exactly one request.
+ *
  * @param array<string, mixed> $overrides
  * @param (callable(string): mixed)|null $emit
  */

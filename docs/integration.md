@@ -107,7 +107,7 @@ not double-counted.
 | `WATCHTOWER_SLOW_QUERY_MS` | `100` | A single query at or above this duration is a slow-query sample and makes the request always sampled. |
 | `WATCHTOWER_MAX_PAYLOAD_BYTES` | `1400` | Datagram budget (clamped to 300..1400). Lists are trimmed to fit. |
 | `WATCHTOWER_MAX_DIGESTS` | `12` | Distinct normalized SQL digests kept per request (0..20). Totals/counts still include queries beyond the cap. |
-| `WATCHTOWER_MAX_SLOW_SAMPLES` | `5` | Slowest slow-query samples kept per request (0..10). |
+| `WATCHTOWER_MAX_SLOW_SAMPLES` | `5` | Slowest slow-query samples kept per request (0..10). With `0` no samples are attached, but slow queries still force sampling. |
 | `WATCHTOWER_RECORD_QUERIES` | `true` | Attach the `QueryExecuted` listener. Disable to skip normalization entirely. |
 | `POD_NAME` | hostname | Pod identity attached to packets. Use the downward API in Kubernetes. |
 | `NAMESPACE` | empty | Kubernetes namespace attached to packets. |

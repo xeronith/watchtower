@@ -177,7 +177,7 @@ Environment variables:
 | `WATCHTOWER_SLOW_QUERY_MS` | `100` | Slow query threshold (inclusive). |
 | `WATCHTOWER_MAX_PAYLOAD_BYTES` | `1400` | Clamped to 300..1400. |
 | `WATCHTOWER_MAX_DIGESTS` | `12` | 0..20 distinct digests per request. |
-| `WATCHTOWER_MAX_SLOW_SAMPLES` | `5` | 0..10 slowest query samples per request. |
+| `WATCHTOWER_MAX_SLOW_SAMPLES` | `5` | 0..10 slowest query samples per request; `0` keeps none, but slow queries still force sampling. |
 | `WATCHTOWER_RECORD_QUERIES` | `true` | Attach `QueryExecuted` listener. |
 | `WATCHTOWER_DEBUG` | `false` | Log socket setup problems only. |
 | `POD_NAME`, `NAMESPACE`, `NODE_NAME` | hostname / empty / `HOST_IP` | Packet attribution. |
@@ -317,6 +317,13 @@ script exits non-zero when the p99 increase exceeds `MAX_DELTA_MS` (default
 0.5 ms). Use `METRIC=med` or `TRAFFIC=mix` to compare another statistic or the
 full traffic mix. The default `health` profile keeps the tail free of the
 demo's deliberately random slow-report sleeps.
+
+The benchmark mirrors Laravel on PHP-FPM: each request resolves a fresh agent
+(and its non-blocking UDP socket), and the packet is encoded and sent only
+after `fastcgi_finish_request()` has released the response. k6's
+`http_req_duration` therefore covers the instrumentation work before the
+response is flushed (agent setup, request/query bookkeeping), not packet
+encoding or the UDP send, which are off the client's critical path.
 
 No benchmark numbers are checked in; run the script on the hardware you care
 about (results are written to `benchmarks/results/` and git-ignored).
