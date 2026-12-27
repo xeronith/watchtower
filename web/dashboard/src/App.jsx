@@ -5,6 +5,8 @@ import {
   CalendarClock,
   ChartColumn,
   ChevronDown,
+  ChevronsDown,
+  ChevronsUp,
   Clock,
   Code2,
   FileWarning,
@@ -19,8 +21,8 @@ import {
 } from 'lucide-react';
 import { ApiError, RANGES, WINDOW_LABELS, clearToken, fetchOverview, loadToken, saveToken } from './api.js';
 import { buildLatencyChart, buildStatusChart, buildTrafficChart } from './charts.js';
-import CardHead from './components/CardHead.jsx';
 import ChartCanvas from './components/ChartCanvas.jsx';
+import CollapsiblePanel from './components/CollapsiblePanel.jsx';
 import EmptyState from './components/EmptyState.jsx';
 import HeroVisual from './components/HeroVisual.jsx';
 import LoadingSkeleton from './components/LoadingSkeleton.jsx';
@@ -32,6 +34,19 @@ import SummaryCards from './components/SummaryCards.jsx';
 import { fmtTime } from './format.js';
 
 const POLL_MS = 5000;
+const PANEL_STORAGE_KEY = 'watchtower_collapsed_panels';
+const PANEL_IDS = ['traffic', 'status', 'latency', 'sql', 'pods', 'samples'];
+
+function loadCollapsedPanels() {
+  if (typeof window === 'undefined') return [];
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PANEL_STORAGE_KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return PANEL_IDS.filter((id) => parsed.includes(id));
+  } catch {
+    return [];
+  }
+}
 
 function mergeOption(list, current) {
   const items = Array.isArray(list) ? list : [];
@@ -51,6 +66,15 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [tick, setTick] = useState(0);
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [collapsedPanels, setCollapsedPanels] = useState(loadCollapsedPanels);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PANEL_STORAGE_KEY, JSON.stringify(collapsedPanels));
+    } catch {
+      // Storage can be unavailable in private browsing or when the quota is full.
+    }
+  }, [collapsedPanels]);
 
   // Poll every five seconds while the tab is visible.
   useEffect(() => {
@@ -128,6 +152,20 @@ export default function App() {
     setRange(nextRange);
     const spec = RANGES[nextRange];
     if (!spec.windows.includes(windowKey)) setWindowKey(spec.defaultWindow);
+  }
+
+  function isPanelCollapsed(id) {
+    return collapsedPanels.includes(id);
+  }
+
+  function togglePanel(id) {
+    setCollapsedPanels((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  }
+
+  const allPanelsCollapsed = PANEL_IDS.every((id) => collapsedPanels.includes(id));
+
+  function toggleAllPanels() {
+    setCollapsedPanels(allPanelsCollapsed ? [] : [...PANEL_IDS]);
   }
 
   if (!token) {
@@ -323,6 +361,22 @@ export default function App() {
               Clear filters
             </button>
           ) : null}
+
+          {overview ? (
+            <button
+              type="button"
+              className="link-button panel-action"
+              onClick={toggleAllPanels}
+              title={allPanelsCollapsed ? 'Expand all telemetry panels' : 'Collapse all telemetry panels'}
+            >
+              {allPanelsCollapsed ? (
+                <ChevronsUp size={14} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <ChevronsDown size={14} strokeWidth={2} aria-hidden="true" />
+              )}
+              {allPanelsCollapsed ? 'Expand all' : 'Collapse all'}
+            </button>
+          ) : null}
         </nav>
 
         <main className="content">
@@ -343,61 +397,101 @@ export default function App() {
             <>
               <SummaryCards overview={overview} />
 
-              <div className="chart-grid two">
-                <section className="card chart-card">
-                  <CardHead icon={Activity} tone="blue" title="Traffic" kicker="estimated req/s from weighted sampling" />
+              <div
+                className={`chart-grid two ${
+                  isPanelCollapsed('traffic') !== isPanelCollapsed('status') ? 'stacked' : ''
+                }`.trim()}
+              >
+                <CollapsiblePanel
+                  id="traffic"
+                  className="chart-card"
+                  icon={Activity}
+                  tone="blue"
+                  title="Traffic"
+                  kicker="estimated req/s from weighted sampling"
+                  collapsed={isPanelCollapsed('traffic')}
+                  onToggle={togglePanel}
+                  footer="Samples carry weight 1/sample_rate; errors and slow requests carry weight 1. The newest bucket is divided by its elapsed seconds."
+                >
                   {overview.series.length === 0 ? (
                     <EmptyState icon={Activity}>No requests in this range yet.</EmptyState>
                   ) : (
                     <ChartCanvas {...trafficChart} height={250} />
                   )}
-                  <p className="card-foot">
-                    Samples carry weight 1/sample_rate; errors and slow requests carry weight 1. The newest bucket is divided by its elapsed seconds.
-                  </p>
-                </section>
+                </CollapsiblePanel>
 
-                <section className="card chart-card">
-                  <CardHead icon={ChartColumn} tone="teal" title="Status codes" kicker="stacked req/s by class" />
+                <CollapsiblePanel
+                  id="status"
+                  className="chart-card"
+                  icon={ChartColumn}
+                  tone="teal"
+                  title="Status codes"
+                  kicker="stacked req/s by class"
+                  collapsed={isPanelCollapsed('status')}
+                  onToggle={togglePanel}
+                  footer="Derived from status rollups, scaled to the same weighted request rate as the traffic chart."
+                >
                   {overview.status_series.length === 0 ? (
                     <EmptyState icon={ChartColumn}>No requests in this range yet.</EmptyState>
                   ) : (
                     <ChartCanvas {...statusChart} height={250} />
                   )}
-                  <p className="card-foot">Derived from status rollups, scaled to the same weighted request rate as the traffic chart.</p>
-                </section>
+                </CollapsiblePanel>
               </div>
 
-              <section className="card chart-card">
-                <CardHead
-                  icon={Timer}
-                  tone="amber"
-                  title="Latency & database share"
-                  kicker="p50 / p95 / p99 histogram upper bounds · DB share on right axis"
-                />
+              <CollapsiblePanel
+                id="latency"
+                className="chart-card"
+                icon={Timer}
+                tone="amber"
+                title="Latency & database share"
+                kicker="p50 / p95 / p99 histogram upper bounds · DB share on right axis"
+                collapsed={isPanelCollapsed('latency')}
+                onToggle={togglePanel}
+                footer="Latencies are the upper bounds of fixed histogram buckets (not interpolated exact percentiles). DB share is weighted query time divided by weighted request time."
+              >
                 {overview.series.length === 0 ? (
                   <EmptyState icon={Timer}>No latency data in this range yet.</EmptyState>
                 ) : (
                   <ChartCanvas {...latencyChart} height={280} />
                 )}
-                <p className="card-foot">
-                  Latencies are the upper bounds of fixed histogram buckets (not interpolated exact percentiles). DB share is weighted query time divided by weighted request time.
-                </p>
-              </section>
+              </CollapsiblePanel>
 
-              <section className="card">
-                <CardHead icon={Code2} tone="blue" title="Top SQL digests" kicker="normalized statements · literals replaced with ?" />
+              <CollapsiblePanel
+                id="sql"
+                icon={Code2}
+                tone="blue"
+                title="Top SQL digests"
+                kicker="normalized statements · literals replaced with ?"
+                collapsed={isPanelCollapsed('sql')}
+                onToggle={togglePanel}
+              >
                 <SqlTable rows={overview.sql} />
-              </section>
+              </CollapsiblePanel>
 
-              <section className="card">
-                <CardHead icon={Server} tone="teal" title="Pods" kicker="cgroup CPU / memory · optional PHP-FPM status" />
+              <CollapsiblePanel
+                id="pods"
+                icon={Server}
+                tone="teal"
+                title="Pods"
+                kicker="cgroup CPU / memory · optional PHP-FPM status"
+                collapsed={isPanelCollapsed('pods')}
+                onToggle={togglePanel}
+              >
                 <PodsPanel overview={overview} />
-              </section>
+              </CollapsiblePanel>
 
-              <section className="card">
-                <CardHead icon={FileWarning} tone="amber" title="Error & slow samples" kicker="100% sampled · newest first · max 25" />
+              <CollapsiblePanel
+                id="samples"
+                icon={FileWarning}
+                tone="amber"
+                title="Error & slow samples"
+                kicker="100% sampled · newest first · max 25"
+                collapsed={isPanelCollapsed('samples')}
+                onToggle={togglePanel}
+              >
                 <SamplesTable rows={overview.samples} />
-              </section>
+              </CollapsiblePanel>
 
               <footer className="page-foot">
                 <span>
