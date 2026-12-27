@@ -65,17 +65,17 @@ export default function SummaryCards({ overview }) {
       >
         <div className="kpi-gauge">
           <RadialGauge
-            value={Math.min(errorRate * 100, 5)}
-            max={5}
-            size={104}
-            stroke={10}
+            value={Math.max(0, errorRate * 100)}
+            max={100}
+            size={112}
+            stroke={8}
             tone={errorTone}
-            label={`Error rate ${fmtPct(errorRate)} on a 0 to 5 percent scale`}
+            label={`Error rate ${fmtPct(errorRate)} on a 0 to 100 percent scale`}
           >
             <span className="gauge-number">{fmtPct(errorRate)}</span>
           </RadialGauge>
           <span className="gauge-caption">
-            of weighted requests · <span className="nowrap">0–5% scale</span>
+            of weighted requests · <span className="nowrap">0–100% scale</span>
           </span>
         </div>
       </Card>
@@ -124,12 +124,12 @@ export default function SummaryCards({ overview }) {
       >
         <div className="kpi-gauge">
           <RadialGauge
-            value={Math.min(1, Math.max(0, dbShare))}
-            max={1}
-            size={104}
-            stroke={10}
+            value={Math.min(100, Math.max(0, dbShare * 100))}
+            max={100}
+            size={112}
+            stroke={8}
             tone="blue"
-            label={`Database time share ${fmtPct(dbShare)}`}
+            label={`Database time share ${fmtPct(dbShare)} on a 0 to 100 percent scale`}
           >
             <span className="gauge-number">{fmtPct(dbShare)}</span>
           </RadialGauge>
