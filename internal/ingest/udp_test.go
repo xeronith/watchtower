@@ -171,7 +171,7 @@ func TestBatchIngestAuthBatchingAndLimits(t *testing.T) {
 	t.Run("accepts valid packets and drops invalid ones", func(t *testing.T) {
 		packets := ring.New[*model.Packet](4)
 		h := NewBatchHandler(packets, "ingest-secret", discardLogger())
-		body := append(append([]byte(`{"packets":[`), good...), []byte(`,{"v":1},{"v":1}],"extra":"ignored"}`)...)
+		body := append(append([]byte(`{"packets":[`), good...), []byte(`,{"v":1},{"v":1}],"extra":"ignored"}`+"\n  ")...)
 		req := httptest.NewRequest(http.MethodPost, "/v1/ingest", bytes.NewReader(body))
 		req.Header.Set("Authorization", "Bearer ingest-secret")
 		rec := httptest.NewRecorder()
@@ -191,6 +191,27 @@ func TestBatchIngestAuthBatchingAndLimits(t *testing.T) {
 		}
 		if h.Received() != 3 || h.Dropped() != 2 {
 			t.Fatalf("handler counters received=%d dropped=%d", h.Received(), h.Dropped())
+		}
+	})
+
+	t.Run("rejects trailing data after batch object", func(t *testing.T) {
+		packets := ring.New[*model.Packet](4)
+		h := NewBatchHandler(packets, "ingest-secret", discardLogger())
+		for _, suffix := range []string{` {"packets":[]}`, `{}`, `garbage`} {
+			body := append(append([]byte(`{"packets":[`), good...), []byte(`]}`+suffix)...)
+			req := httptest.NewRequest(http.MethodPost, "/v1/ingest", bytes.NewReader(body))
+			req.Header.Set("Authorization", "Bearer ingest-secret")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("suffix %q: status = %d, want 400", suffix, rec.Code)
+			}
+		}
+		if packets.Len() != 0 {
+			t.Fatalf("ring len = %d, want 0 packets from rejected bodies", packets.Len())
+		}
+		if h.Received() != 0 {
+			t.Fatalf("received = %d, want 0", h.Received())
 		}
 	})
 
