@@ -14,13 +14,35 @@ export default function Login({ onSubmit, error, busy }) {
   return (
     <main className="login-shell">
       <div className="login-art" aria-hidden="true">
-        <div className="login-sweep" />
-        <svg viewBox="0 0 400 400" focusable="false">
-          <circle cx="200" cy="200" r="186" className="login-ring" />
-          <circle cx="200" cy="200" r="144" className="login-ring" />
-          <circle cx="200" cy="200" r="102" className="login-ring" />
-          <circle cx="200" cy="200" r="60" className="login-ring" />
-          <path className="login-pulse" pathLength="1" d="M8 200 H112 L138 148 L168 254 L196 170 L220 200 H392" />
+        <svg viewBox="0 0 640 300" focusable="false">
+          <g fill="none" stroke="currentColor" strokeWidth="1">
+            <circle cx="490" cy="64" r="250" />
+            <circle cx="490" cy="64" r="188" strokeDasharray="2 9" />
+            <circle cx="490" cy="64" r="126" />
+            <circle cx="490" cy="64" r="66" strokeDasharray="2 7" />
+          </g>
+          <circle
+            cx="490"
+            cy="64"
+            r="216"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="7"
+            strokeDasharray="1 12"
+            opacity="0.45"
+          />
+          <path
+            className="login-wave"
+            pathLength="1"
+            d="M0 214 C 80 198, 140 166, 232 172 C 330 178, 372 228, 470 214 C 540 204, 590 166, 640 152"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <g fill="currentColor" opacity="0.7">
+            <circle cx="232" cy="172" r="2.5" />
+            <circle cx="470" cy="214" r="2.5" />
+          </g>
         </svg>
       </div>
 

@@ -306,53 +306,59 @@ a:focus-visible {
   display: grid;
   place-items: center;
   padding: 24px;
-  background-color: var(--neutral);
-  background-image: radial-gradient(760px 420px at 86% -4%, rgba(255, 255, 255, 0.16), transparent 62%),
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 22px),
-    linear-gradient(180deg, var(--primary) 0, var(--primary) 240px, transparent 240px);
+  background: var(--neutral);
+}
+
+.login-shell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 240px;
+  background-color: #3572d8;
+  background-image: radial-gradient(700px 380px at 85% -20%, rgba(126, 181, 255, 0.5), transparent 65%),
+    radial-gradient(520px 320px at 5% 120%, rgba(13, 148, 136, 0.22), transparent 62%),
+    linear-gradient(115deg, #2e63c4 0%, #3d7be0 48%, #4c8bea 100%);
+}
+
+.login-shell::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 240px;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.65) 55%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.65) 55%, #000 100%);
 }
 
 .login-art {
   position: absolute;
-  top: -130px;
-  right: -90px;
-  width: 520px;
-  height: 520px;
+  top: 0;
+  right: -60px;
+  width: 640px;
+  height: 300px;
+  color: rgba(255, 255, 255, 0.16);
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 86%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 86%);
 }
 
 .login-art svg {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
 }
 
-.login-ring {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.16);
-  stroke-width: 1;
-}
-
-.login-pulse {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.46);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.login-wave {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: dash-draw 2.6s ease-out 0.35s forwards;
-}
-
-.login-sweep {
-  position: absolute;
-  inset: 46px;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0.13) 48deg, rgba(255, 255, 255, 0) 84deg);
-  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.85) 45%, transparent 72%);
-  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.85) 45%, transparent 72%);
-  animation: radar-sweep 16s linear infinite;
+  animation: dash-draw 2.4s ease-out 0.3s forwards;
 }
 
 .login-card {
@@ -496,54 +502,38 @@ a:focus-visible {
 .hero {
   position: relative;
   overflow: hidden;
-  background-color: var(--primary);
-  background-image: radial-gradient(900px 420px at 82% -20%, rgba(255, 255, 255, 0.16), transparent 60%),
-    radial-gradient(620px 380px at 8% 120%, rgba(13, 148, 136, 0.2), transparent 62%),
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 22px);
+  background-color: #3572d8;
+  background-image: radial-gradient(780px 460px at 88% -12%, rgba(126, 181, 255, 0.5), transparent 64%),
+    radial-gradient(640px 400px at 10% 120%, rgba(13, 148, 136, 0.24), transparent 62%),
+    linear-gradient(115deg, #2e63c4 0%, #3d7be0 48%, #4c8bea 100%);
   color: #ffffff;
 }
 
-.hero-art {
-  position: absolute;
-  top: -150px;
-  right: -90px;
-  width: 560px;
-  height: 560px;
-  pointer-events: none;
-}
-
-.hero-art svg {
+.hero-backdrop {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.4) 42%, rgba(0, 0, 0, 0.85) 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.4) 42%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+.hero-vector {
+  position: absolute;
+  right: 0;
+  top: 0;
   width: 100%;
   height: 100%;
+  min-width: 1080px;
 }
 
-.hero-ring {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.14);
-  stroke-width: 1;
-}
-
-.hero-pulse {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.44);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.hero-wave {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: dash-draw 2.8s ease-out 0.4s forwards;
-}
-
-.hero-sweep {
-  position: absolute;
-  inset: 50px;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0.16) 48deg, rgba(255, 255, 255, 0) 84deg);
-  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.85) 45%, transparent 72%);
-  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.85) 45%, transparent 72%);
-  animation: radar-sweep 16s linear infinite;
+  animation: dash-draw 2.8s ease-out 0.35s forwards;
 }
 
 .hero-inner {
@@ -625,13 +615,175 @@ a:focus-visible {
   animation: pulse 1s ease-in-out infinite;
 }
 
+.hero .ghost-button {
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 1px 2px rgba(8, 27, 68, 0.12), 0 6px 16px rgba(8, 27, 68, 0.08);
+}
+
+.hero .ghost-button:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: #ffffff;
+}
+
+.hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+  margin-top: 28px;
+}
+
 .hero-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  max-width: 660px;
-  margin-top: 40px;
+  flex: 1 1 auto;
+  max-width: 620px;
+}
+
+.hero-visual {
+  flex: 0 0 348px;
+  width: 348px;
+}
+
+.hero-panel {
+  position: relative;
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 48%, rgba(255, 255, 255, 0.06) 100%);
+  box-shadow: 0 24px 64px rgba(13, 42, 102, 0.28), 0 2px 8px rgba(13, 42, 102, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+}
+
+.hero-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hero-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #ffffff;
+}
+
+.hero-panel-pulse {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: #7ef0b2;
+  box-shadow: 0 0 0 3px rgba(126, 240, 178, 0.16);
+  flex: none;
+}
+
+.hero-panel-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #7ef0b2;
+  animation: ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.hero-panel-range {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.hero-panel-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hero-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hero-metric:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+.hero-metric:last-child {
+  padding-right: 0;
+}
+
+.hero-metric-label {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+}
+
+.hero-metric-value {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-metric-value small {
+  margin-left: 3px;
+  font-size: 10px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.hero-spark {
+  height: 72px;
+  margin-top: 10px;
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 100% 24px;
+}
+
+.hero-spark .sparkline {
+  margin-top: 0;
+}
+
+.hero-spark-placeholder {
+  height: 100%;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+}
+
+.hero-panel-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.58);
 }
 
 .hero .chip {
@@ -1096,6 +1248,17 @@ a:focus-visible {
   --spark-line: #16a34a;
   --spark-stop-top: rgba(22, 163, 74, 0.22);
   --spark-stop-bottom: rgba(22, 163, 74, 0);
+}
+
+.sparkline.tone-inverse {
+  --spark-line: rgba(255, 255, 255, 0.92);
+  --spark-stop-top: rgba(255, 255, 255, 0.3);
+  --spark-stop-bottom: rgba(255, 255, 255, 0);
+}
+
+.sparkline.tone-inverse .sparkline-line {
+  stroke-width: 2.2;
+  filter: drop-shadow(0 2px 6px rgba(8, 27, 68, 0.25));
 }
 
 .sparkline-stop-top {
@@ -1661,12 +1824,6 @@ td.num {
   }
 }
 
-@keyframes radar-sweep {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes shimmer {
   from {
     background-position: 200% 0;
@@ -1741,10 +1898,23 @@ td.num {
   }
 }
 
+@media (max-width: 1079px) {
+  .hero-visual {
+    display: none;
+  }
+
+  .hero-main {
+    margin-top: 32px;
+  }
+
+  .hero-copy {
+    max-width: 680px;
+  }
+}
+
 @media (max-width: 899px) {
-  .hero-art {
-    right: -180px;
-    opacity: 0.75;
+  .hero-vector {
+    opacity: 0.8;
   }
 
   .kpi-throughput,
@@ -1768,31 +1938,18 @@ td.num {
     padding: 16px 16px 64px;
   }
 
-  .hero-art {
-    top: -140px;
-    right: -190px;
-    width: 420px;
-    height: 420px;
-    opacity: 0.7;
+  .hero-vector {
+    display: none;
   }
 
-  .hero-sweep {
-    inset: 38px;
+  .hero-main {
+    margin-top: 24px;
   }
 
   .login-art {
-    top: -170px;
-    right: -160px;
-    width: 420px;
-    height: 420px;
-  }
-
-  .login-sweep {
-    inset: 38px;
-  }
-
-  .hero-copy {
-    margin-top: 24px;
+    right: -180px;
+    width: 520px;
+    opacity: 0.8;
   }
 
   .hero-copy h1 {

@@ -22,6 +22,7 @@ import { buildLatencyChart, buildStatusChart, buildTrafficChart } from './charts
 import CardHead from './components/CardHead.jsx';
 import ChartCanvas from './components/ChartCanvas.jsx';
 import EmptyState from './components/EmptyState.jsx';
+import HeroVisual from './components/HeroVisual.jsx';
 import LoadingSkeleton from './components/LoadingSkeleton.jsx';
 import Login from './components/Login.jsx';
 import PodsPanel from './components/PodsPanel.jsx';
@@ -142,14 +143,52 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="hero">
-        <div className="hero-art" aria-hidden="true">
-          <div className="hero-sweep" />
-          <svg viewBox="0 0 400 400" focusable="false">
-            <circle cx="200" cy="200" r="186" className="hero-ring" />
-            <circle cx="200" cy="200" r="144" className="hero-ring" />
-            <circle cx="200" cy="200" r="102" className="hero-ring" />
-            <circle cx="200" cy="200" r="60" className="hero-ring" />
-            <path className="hero-pulse" pathLength="1" d="M8 200 H112 L138 148 L168 254 L196 170 L220 200 H392" />
+        <div className="hero-backdrop" aria-hidden="true">
+          <svg className="hero-vector" viewBox="0 0 1440 360" preserveAspectRatio="xMaxYMid slice" focusable="false">
+            <defs>
+              <linearGradient id="hero-wave-stroke" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+                <stop offset="42%" stopColor="#ffffff" stopOpacity="0.3" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0.1" />
+              </linearGradient>
+              <linearGradient id="hero-wave-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.1" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <g fill="none" stroke="rgba(255, 255, 255, 0.11)" strokeWidth="1">
+              <circle cx="1120" cy="190" r="310" />
+              <circle cx="1120" cy="190" r="244" strokeDasharray="2 10" />
+              <circle cx="1120" cy="190" r="178" />
+              <circle cx="1120" cy="190" r="112" strokeDasharray="2 8" />
+            </g>
+            <circle
+              cx="1120"
+              cy="190"
+              r="276"
+              fill="none"
+              stroke="rgba(255, 255, 255, 0.1)"
+              strokeWidth="8"
+              strokeDasharray="1 13"
+            />
+            <path
+              d="M0 270 C 120 250, 180 218, 300 224 C 430 230, 470 292, 610 282 C 740 273, 800 194, 930 200 C 1040 205, 1100 258, 1230 242 C 1330 229, 1390 198, 1440 186 L1440 360 L0 360 Z"
+              fill="url(#hero-wave-fill)"
+            />
+            <path
+              className="hero-wave"
+              pathLength="1"
+              d="M0 270 C 120 250, 180 218, 300 224 C 430 230, 470 292, 610 282 C 740 273, 800 194, 930 200 C 1040 205, 1100 258, 1230 242 C 1330 229, 1390 198, 1440 186"
+              fill="none"
+              stroke="url(#hero-wave-stroke)"
+              strokeWidth="1.4"
+            />
+            <g fill="rgba(255, 255, 255, 0.3)">
+              <circle cx="300" cy="224" r="2.5" />
+              <circle cx="610" cy="282" r="2.5" />
+              <circle cx="930" cy="200" r="2.5" />
+              <circle cx="1230" cy="242" r="2.5" />
+            </g>
           </svg>
         </div>
         <div className="hero-inner">
@@ -182,13 +221,16 @@ export default function App() {
               </button>
             </div>
           </div>
-          <div className="hero-copy">
-            <span className="chip">
-              <Layers size={13} strokeWidth={2} aria-hidden="true" />
-              Laravel + PHP-FPM observability
-            </span>
-            <h1>Request, SQL and pod telemetry</h1>
-            <p>A calm, live read on traffic, database time and pod health from your instrumented PHP services.</p>
+          <div className="hero-main">
+            <div className="hero-copy">
+              <span className="chip">
+                <Layers size={13} strokeWidth={2} aria-hidden="true" />
+                Laravel + PHP-FPM observability
+              </span>
+              <h1>Request, SQL and pod telemetry</h1>
+              <p>A calm, live read on traffic, database time and pod health from your instrumented PHP services.</p>
+            </div>
+            <HeroVisual overview={overview} rangeLabel={RANGES[range].label} />
           </div>
         </div>
       </header>
